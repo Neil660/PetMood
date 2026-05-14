@@ -110,7 +110,7 @@ app.use((err: any, req: express.Request, res: express.Response, _next: express.N
 // 启动服务 - 监听所有网络接口以支持局域网访问
 app.listen(PORT, '0.0.0.0', async () => {
   const timestamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  console.log(`[${timestamp}] 🐾 PetMood API running on http://0.0.0.0:${PORT}`);
+  console.log(`[${timestamp}] 🐾 PetMood API running on http://localhost:${PORT}`);
   console.log(`[${timestamp}] 📝 Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`[${timestamp}] 🔗 Health check: http://localhost:${PORT}/health`);
   console.log(`[${timestamp}] 📱 手机测试: http://<你的IP>:${PORT}`);

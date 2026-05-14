@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ConfigProvider, App as AntApp } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import '@/styles/globals.css';
+import { useAuthStore } from '@/store/auth';
 
 const theme = {
   token: {
@@ -22,6 +23,12 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const checkAuth = useAuthStore((s) => s.checkAuth);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
   return (
     <html lang="zh-CN">
       <head>

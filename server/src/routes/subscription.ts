@@ -4,86 +4,117 @@ import { authMiddleware } from '../middleware/auth';
 
 const router = Router();
 
+// 套餐定义
+const PLANS = [
+  {
+    id: 'free',
+    name: '免费版',
+    price: 0,
+    period: '',
+    features: [
+      '每日3次分析',
+      '最多2只宠物',
+      '最近7天记录',
+      '基础分享卡片',
+      '紧急健康提醒',
+    ],
+    limitations: {
+      dailyAnalysis: 3,
+      maxPets: 2,
+      historyDays: 7,
+    },
+  },
+  {
+    id: 'pro_monthly',
+    name: 'Pro月费',
+    price: 19.9,
+    period: '月',
+    features: [
+      '每日10次分析',
+      '最多5只宠物',
+      '全部历史记录',
+      '情绪趋势图表',
+      'AI每周小结',
+      '全部提醒级别',
+      '无水印分享',
+    ],
+    limitations: {
+      dailyAnalysis: 10,
+      maxPets: 5,
+      historyDays: -1,
+    },
+  },
+  {
+    id: 'pro_yearly',
+    name: 'Pro年费',
+    price: 199,
+    period: '年',
+    features: [
+      '每日10次分析',
+      '最多5只宠物',
+      '全部历史记录',
+      '情绪趋势图表',
+      'AI每周小结',
+      '全部提醒级别',
+      '无水印分享',
+      'JSON数据导出',
+    ],
+    limitations: {
+      dailyAnalysis: 10,
+      maxPets: 5,
+      historyDays: -1,
+    },
+  },
+  {
+    id: 'plus_monthly',
+    name: 'Plus月费',
+    price: 49.9,
+    period: '月',
+    features: [
+      '无限次分析',
+      '最多20只宠物',
+      '批量分析(50张)',
+      'AI深度分析报告',
+      '多宠物情绪对比',
+      '情绪预测分析',
+      'PDF报告导出',
+      '优先客服支持',
+    ],
+    limitations: {
+      dailyAnalysis: -1,
+      maxPets: 20,
+      historyDays: -1,
+      batchAnalysis: 50,
+    },
+  },
+  {
+    id: 'plus_yearly',
+    name: 'Plus年费',
+    price: 499,
+    period: '年',
+    features: [
+      '无限次分析',
+      '最多20只宠物',
+      '批量分析(50张)',
+      'AI深度分析报告',
+      '多宠物情绪对比',
+      '情绪预测分析',
+      'PDF报告导出',
+      '优先客服支持',
+    ],
+    limitations: {
+      dailyAnalysis: -1,
+      maxPets: 20,
+      historyDays: -1,
+      batchAnalysis: 50,
+    },
+  },
+];
+
 // GET /api/subscription/plans - 获取套餐列表
 router.get('/plans', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const userId = req.user!.userId;
-
-    // 获取用户信息，判断是否可购买PLUS
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { memberType: true, plusEnabled: true },
-    });
-
-    const plans = [
-      {
-        id: 'free',
-        name: '免费版',
-        price: 0,
-        period: '',
-        features: [
-          '每日3次分析',
-          '最多2只宠物',
-          '最近7天记录',
-          '基础分享卡片',
-          '紧急健康提醒',
-        ],
-        limitations: {
-          dailyAnalysis: 3,
-          maxPets: 2,
-          historyDays: 7,
-        },
-      },
-      {
-        id: 'yearly',
-        name: '普通年费',
-        price: 29.9,
-        period: '年',
-        features: [
-          '无限次分析',
-          '最多5只宠物',
-          '全部历史记录',
-          '情绪趋势图表',
-          'AI每周小结',
-          '全部提醒级别',
-          '无水印分享',
-          'JSON数据导出',
-        ],
-        limitations: {
-          dailyAnalysis: -1,
-          maxPets: 5,
-          historyDays: -1,
-        },
-      },
-    ];
-
-    // 仅对已购买普通年费且开启PLUS权限的用户显示PLUS套餐
-    if (user && (user.memberType === 'yearly' || user.memberType === 'plus_yearly') && user.plusEnabled) {
-      plans.push({
-        id: 'plus_yearly',
-        name: 'PLUS年费',
-        price: 69.9,
-        period: '年',
-        features: [
-          '包含普通年费全部功能',
-          '最多20只宠物',
-          '批量分析(50张)',
-          'AI深度分析报告',
-          '多宠物情绪对比',
-          '情绪预测分析',
-          'PDF报告导出',
-          '优先客服支持',
-        ],
-        limitations: {
-          dailyAnalysis: -1,
-          maxPets: 20,
-          historyDays: -1,
-          batchAnalysis: 50,
-        },
-      });
-    }
-
-    res.json({ plans });
+    res.json({ plans: PLANS });
   } catch (error) {
     console.error('获取套餐列表错误:', error);
     res.status(500).json({ error: '获取套餐列表失败' });
@@ -100,41 +131,25 @@ router.post('/create-order', authMiddleware, async (req: Request, res: Response)
       return res.status(400).json({ error: '请选择套餐' });
     }
 
-    // 验证套餐是否有效
-    const validPlans = ['yearly', 'plus_yearly'];
-    if (!validPlans.includes(planId)) {
+    const plan = PLANS.find(p => p.id === planId);
+    if (!plan || plan.id === 'free') {
       return res.status(400).json({ error: '无效的套餐' });
     }
 
-    // 获取用户信息
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { memberType: true, plusEnabled: true },
+      select: { memberType: true },
     });
 
     if (!user) {
       return res.status(404).json({ error: '用户不存在' });
     }
 
-    // PLUS套餐需要验证权限
-    if (planId === 'plus_yearly') {
-      if (user.memberType !== 'yearly' && user.memberType !== 'plus_yearly') {
-        return res.status(400).json({ error: '请先购买普通年费套餐' });
-      }
-      if (!user.plusEnabled) {
-        return res.status(403).json({ error: '您暂无购买PLUS套餐的权限' });
-      }
-    }
-
-    // 计算金额
-    const amount = planId === 'yearly' ? 29.9 : 69.9;
-
-    // 创建订单
     const order = await prisma.order.create({
       data: {
         userId,
         planId,
-        amount,
+        amount: plan.price,
         status: 'pending',
       },
     });
@@ -164,7 +179,6 @@ router.post('/verify', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少订单ID' });
     }
 
-    // 查找订单
     const order = await prisma.order.findUnique({
       where: { id: orderId },
     });
@@ -181,12 +195,14 @@ router.post('/verify', authMiddleware, async (req: Request, res: Response) => {
       return res.status(400).json({ error: '订单状态异常' });
     }
 
-    // Web版简化：直接更新订单状态和会员
-    // 生产环境需要对接真实支付回调验证
+    // 计算有效期
     const memberExpiry = new Date();
-    memberExpiry.setFullYear(memberExpiry.getFullYear() + 1);
+    if (order.planId.includes('monthly')) {
+      memberExpiry.setMonth(memberExpiry.getMonth() + 1);
+    } else {
+      memberExpiry.setFullYear(memberExpiry.getFullYear() + 1);
+    }
 
-    // 更新订单状态
     await prisma.order.update({
       where: { id: orderId },
       data: {
@@ -197,7 +213,6 @@ router.post('/verify', authMiddleware, async (req: Request, res: Response) => {
       },
     });
 
-    // 更新用户会员状态
     const user = await prisma.user.update({
       where: { id: userId },
       data: {

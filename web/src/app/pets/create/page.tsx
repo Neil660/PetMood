@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Layout, Card, Form, Input, Button, Typography, Space, Select, DatePicker, InputNumber, Switch, message, Steps } from 'antd';
 import { ArrowLeftOutlined, ArrowRightOutlined, CheckOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
@@ -30,6 +30,7 @@ export default function CreatePetPage() {
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
   const [petType, setPetType] = useState<string>('cat');
+  const allValuesRef = useRef<Record<string, any>>({});
 
   const steps = [
     { title: '基本信息' },
@@ -52,7 +53,8 @@ export default function CreatePetPage() {
 
   const handleSubmit = async () => {
     try {
-      const values = await form.validateFields();
+      await form.validateFields();
+      const values = { ...allValuesRef.current, ...form.getFieldsValue() };
       setLoading(true);
 
       const res = await api.post('/pets', {
@@ -70,6 +72,10 @@ export default function CreatePetPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleValuesChange = (_: any, allValues: Record<string, any>) => {
+    allValuesRef.current = { ...allValuesRef.current, ...allValues };
   };
 
   return (
@@ -93,6 +99,7 @@ export default function CreatePetPage() {
             type: 'cat',
             gender: 'unknown',
           }}
+          onValuesChange={handleValuesChange}
         >
           {/* 步骤1：基本信息 */}
           {currentStep === 0 && (

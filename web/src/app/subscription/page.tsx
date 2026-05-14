@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Layout, Card, Typography, Button, Tag, Space, message, Radio, Spin } from 'antd';
+import { Layout, Card, Typography, Button, Tag, Space, message, Segmented, Spin } from 'antd';
 import {
   ArrowLeftOutlined,
   CheckOutlined,
   CrownOutlined,
   SafetyOutlined,
-  LockOutlined,
 } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
@@ -20,7 +19,8 @@ export default function SubscriptionPage() {
   const router = useRouter();
   const { user, setUser } = useAuthStore();
   const [plans, setPlans] = useState<any[]>([]);
-  const [selectedPlan, setSelectedPlan] = useState('yearly');
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [period, setPeriod] = useState<'monthly' | 'yearly'>('yearly');
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
@@ -30,44 +30,39 @@ export default function SubscriptionPage() {
 
   const loadPlans = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await api.get('/subscription/plans', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get('/subscription/plans');
       setPlans(res.data.plans);
-      // 默认选中第一个付费套餐
-      const paidPlans = res.data.plans.filter((p: any) => p.id !== 'free');
+      const paidPlans = res.data.plans.filter((p: any) => p.id !== 'free' && p.id.includes('yearly'));
       if (paidPlans.length > 0) {
         setSelectedPlan(paidPlans[0].id);
       }
     } catch (error) {
       console.error('加载套餐失败:', error);
-      message.error('加载套餐失败');
     } finally {
       setPageLoading(false);
     }
   };
 
+  // 根据周期过滤套餐
+  const filteredPlans = plans.filter(p => p.id !== 'free' && p.id.includes(period));
+
+  // 切换周期时自动选中第一个
+  const handlePeriodChange = (val: string) => {
+    const newPeriod = val as 'monthly' | 'yearly';
+    setPeriod(newPeriod);
+    const first = plans.find(p => p.id !== 'free' && p.id.includes(newPeriod));
+    if (first) setSelectedPlan(first.id);
+  };
+
   const handleSubscribe = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-
-      // 创建订单
-      const orderRes = await api.post('/subscription/create-order', {
-        planId: selectedPlan,
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
+      const orderRes = await api.post('/subscription/create-order', { planId: selectedPlan });
       const { order } = orderRes.data;
 
-      // Web版简化：直接验证支付（生产环境需对接真实支付）
-      const verifyRes = await api.post('/subscription/verify', {
+      await api.post('/subscription/verify', {
         orderId: order.id,
         paymentMethod: 'web',
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       message.success('订阅成功！');
@@ -119,7 +114,7 @@ export default function SubscriptionPage() {
                 有效期至：{new Date(user.memberExpiry).toLocaleDateString('zh-CN')}
               </Text>
             )}
-            {user?.memberType === 'free' && (
+            {(!user?.memberType || user?.memberType === 'free') && (
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
                 每日3次免费分析
               </Text>
@@ -127,69 +122,78 @@ export default function SubscriptionPage() {
           </div>
         </Card>
 
-        {/* 套餐选择 */}
-        <Card title="选择套餐" style={{ marginBottom: 16 }}>
-          <Radio.Group
-            value={selectedPlan}
-            onChange={(e) => setSelectedPlan(e.target.value)}
-            style={{ width: '100%' }}
-          >
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {plans.filter(p => p.id !== 'free').map(plan => (
-                <Card
-                  key={plan.id}
-                  hoverable
-                  style={{
-                    border: selectedPlan === plan.id ? '2px solid #FF8C42' : '1px solid #f0f0f0',
-                  }}
-                >
-                  <Radio value={plan.id}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <Text strong>{plan.name}</Text>
-                        {plan.id === 'plus_yearly' && (
-                          <Tag color="gold" style={{ marginLeft: 8 }}>高级版</Tag>
-                        )}
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <Text strong style={{ fontSize: 20, color: '#FF8C42' }}>
-                          ¥{plan.price}
-                        </Text>
-                        <Text type="secondary">/{plan.period}</Text>
-                      </div>
-                    </div>
-                  </Radio>
-                </Card>
-              ))}
-            </Space>
-          </Radio.Group>
-
-          {/* PLUS套餐提示 */}
-          {!plans.find(p => p.id === 'plus_yearly') && user?.memberType === 'yearly' && (
-            <div style={{
-              marginTop: 16,
-              padding: 12,
-              backgroundColor: '#fff7e6',
-              borderRadius: 8,
-              border: '1px solid #ffd591',
-            }}>
-              <Space>
-                <LockOutlined style={{ color: '#fa8c16' }} />
-                <Text type="secondary">PLUS套餐需要管理员授权后才能购买</Text>
-              </Space>
+        {/* 月度/年度切换 */}
+        <div style={{ textAlign: 'center', marginBottom: 16 }}>
+          <Segmented
+            value={period}
+            onChange={handlePeriodChange}
+            options={[
+              { label: '月度', value: 'monthly' },
+              { label: '年度', value: 'yearly' },
+            ]}
+            style={{ marginBottom: 8 }}
+          />
+          {period === 'yearly' && (
+            <div>
+              <Tag color="orange">省更多</Tag>
             </div>
           )}
-        </Card>
+        </div>
 
-        {/* 功能对比 */}
-        <Card title="功能详情" style={{ marginBottom: 16 }}>
-          {plans.find(p => p.id === selectedPlan)?.features.map((feature: string, index: number) => (
-            <div key={index} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-              <CheckOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-              <Text>{feature}</Text>
-            </div>
+        {/* 套餐选择 */}
+        <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
+          {filteredPlans.map(plan => (
+            <Card
+              key={plan.id}
+              hoverable
+              onClick={() => setSelectedPlan(plan.id)}
+              style={{
+                border: selectedPlan === plan.id ? '2px solid #FF8C42' : '1px solid #f0f0f0',
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <Text strong style={{ fontSize: 16 }}>{plan.name}</Text>
+                  {plan.id.includes('plus') && (
+                    <Tag color="gold" style={{ marginLeft: 8 }}>高级版</Tag>
+                  )}
+                  <div style={{ marginTop: 8 }}>
+                    {plan.features.slice(0, 3).map((f: string, i: number) => (
+                      <div key={i} style={{ fontSize: 12, color: '#666' }}>
+                        <CheckOutlined style={{ color: '#52c41a', marginRight: 4, fontSize: 10 }} />
+                        {f}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <Text strong style={{ fontSize: 24, color: '#FF8C42' }}>
+                    ¥{plan.price}
+                  </Text>
+                  <Text type="secondary" style={{ fontSize: 12 }}>/{plan.period}</Text>
+                  {plan.id.includes('yearly') && (
+                    <div style={{ fontSize: 11, color: '#999' }}>
+                      约¥{(plan.price / 12).toFixed(1)}/月
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Card>
           ))}
-        </Card>
+        </Space>
+
+        {/* 功能详情 */}
+        {selectedPlan && (
+          <Card title="功能详情" style={{ marginBottom: 16 }}>
+            {plans.find(p => p.id === selectedPlan)?.features.map((feature: string, index: number) => (
+              <div key={index} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                <CheckOutlined style={{ color: '#52c41a', marginRight: 8 }} />
+                <Text>{feature}</Text>
+              </div>
+            ))}
+          </Card>
+        )}
 
         {/* 订阅按钮 */}
         <Button
@@ -211,21 +215,12 @@ export default function SubscriptionPage() {
             订阅说明
           </Title>
           <ul style={{ margin: 0, paddingLeft: 20, color: '#666' }}>
-            <li>年费套餐，订阅后立即生效</li>
-            <li>到期前可续费，续费后有效期顺延</li>
+            <li>订阅后立即生效，到期前可续费</li>
+            <li>年费套餐按月折算更划算</li>
             <li>支持微信支付、支付宝支付</li>
             <li>如有问题请联系客服</li>
           </ul>
         </Card>
-
-        {/* 法律链接 */}
-        <div style={{ textAlign: 'center', marginBottom: 32, fontSize: 12, color: '#999' }}>
-          <a onClick={() => router.push('/terms')} style={{ color: '#999', cursor: 'pointer' }}>服务条款</a>
-          {' · '}
-          <a onClick={() => router.push('/privacy')} style={{ color: '#999', cursor: 'pointer' }}>隐私政策</a>
-          {' · '}
-          <a onClick={() => router.push('/subscription-terms')} style={{ color: '#999', cursor: 'pointer' }}>订阅条款</a>
-        </div>
       </Content>
     </Layout>
   );

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import api from '@/lib/api';
 
 interface User {
   id: string;
@@ -6,6 +7,7 @@ interface User {
   phone?: string;
   avatar?: string;
   memberType: string;
+  memberExpiry?: string;
 }
 
 interface AuthState {
@@ -16,6 +18,7 @@ interface AuthState {
   logout: () => void;
   setUser: (user: User) => void;
   setLoading: (loading: boolean) => void;
+  checkAuth: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -38,4 +41,20 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) => set({ user, isAuthenticated: true, isLoading: false }),
 
   setLoading: (isLoading) => set({ isLoading }),
+
+  checkAuth: async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      set({ isLoading: false });
+      return;
+    }
+    try {
+      const res = await api.get('/auth/me');
+      set({ user: res.data.user, isAuthenticated: true, isLoading: false });
+    } catch {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      set({ user: null, isAuthenticated: false, isLoading: false });
+    }
+  },
 }));

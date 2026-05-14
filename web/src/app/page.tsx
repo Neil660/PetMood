@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Layout, Card, Button, Typography, Space, Avatar, List, message, Empty } from 'antd';
+import { Layout, Card, Button, Typography, Space, Avatar, List, message, Empty, Spin } from 'antd';
 import {
   CameraOutlined,
   CalendarOutlined,
@@ -22,7 +22,7 @@ const { Title, Text } = Typography;
 
 export default function HomePage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { pets, currentPet, setPets, setCurrentPet } = usePetsStore();
   const [recentRecords, setRecentRecords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +50,17 @@ export default function HomePage() {
       setLoading(false);
     }
   };
+
+  // 认证检查中
+  if (authLoading) {
+    return (
+      <Layout style={{ minHeight: '100vh', backgroundColor: '#FFFAF5' }}>
+        <Content style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
+          <Spin size="large" />
+        </Content>
+      </Layout>
+    );
+  }
 
   // 未登录显示欢迎页
   if (!isAuthenticated) {

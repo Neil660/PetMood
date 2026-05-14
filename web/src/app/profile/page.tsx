@@ -85,7 +85,10 @@ export default function ProfilePage() {
     <Layout style={{ minHeight: '100vh', backgroundColor: '#FFFAF5' }}>
       <Content style={{ padding: '16px', maxWidth: 480, margin: '0 auto', width: '100%', paddingBottom: 80 }}>
         {/* 用户信息卡片 */}
-        <Card style={{ marginBottom: 16, background: 'linear-gradient(135deg, #FF8C42, #FFB380)', border: 'none' }}>
+        <Card
+          style={{ marginBottom: 16, background: 'linear-gradient(135deg, #FF8C42, #FFB380)', border: 'none', cursor: 'pointer' }}
+          onClick={() => router.push('/subscription')}
+        >
           <div style={{ display: 'flex', alignItems: 'center', color: 'white' }}>
             <Avatar size={64} style={{ backgroundColor: 'rgba(255,255,255,0.3)' }}>
               {user?.nickname?.[0] || 'P'}
@@ -98,12 +101,15 @@ export default function ProfilePage() {
                 {formatMemberType(user?.memberType || 'free')}
               </Text>
             </div>
-            <Button
-              type="text"
-              icon={<SettingOutlined />}
-              style={{ color: 'white' }}
-              onClick={() => router.push('/settings')}
-            />
+            <div style={{ textAlign: 'right' }}>
+              {(!user?.memberType || user?.memberType === 'free') ? (
+                <Button size="small" style={{ backgroundColor: 'rgba(255,255,255,0.3)', color: 'white', border: 'none' }}>
+                  升级会员
+                </Button>
+              ) : (
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>续费</Text>
+              )}
+            </div>
           </div>
         </Card>
 

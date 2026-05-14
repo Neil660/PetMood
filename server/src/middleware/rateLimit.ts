@@ -40,34 +40,50 @@ export async function checkDailyAnalysisLimit(req: Request, res: Response, next:
   const today = new Date().toISOString().split('T')[0];
 
   try {
-    // 获取用户会员类型
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { memberType: true },
+      select: { memberType: true, memberExpiry: true },
     });
 
     if (!user) {
       return res.status(404).json({ error: '用户不存在' });
     }
 
-    // Pro会员无限制
-    if (user.memberType !== 'free') {
+    // 判断会员是否过期
+    const isActiveMember = user.memberType !== 'free' && user.memberExpiry && new Date() < user.memberExpiry;
+
+    // Plus 会员无限制
+    if (isActiveMember && user.memberType.includes('plus')) {
       return next();
     }
 
-    // 免费用户检查每日限制
+    // Pro 会员每日10次
+    if (isActiveMember && user.memberType.includes('pro')) {
+      const usage = await prisma.apiUsage.findUnique({
+        where: { userId_date: { userId, date: today } },
+      });
+      const currentCount = usage?.count || 0;
+      if (currentCount >= 10) {
+        return res.status(403).json({
+          error: '今日分析次数已用完',
+          message: '升级Plus会员即可无限次分析',
+          limit: 10,
+          used: currentCount,
+        });
+      }
+      return next();
+    }
+
+    // 免费用户每日3次
     const usage = await prisma.apiUsage.findUnique({
       where: { userId_date: { userId, date: today } },
     });
-
-    const dailyLimit = 1; // 免费用户每天1次
     const currentCount = usage?.count || 0;
-
-    if (currentCount >= dailyLimit) {
+    if (currentCount >= 3) {
       return res.status(403).json({
         error: '今日免费分析次数已用完',
-        message: '升级Pro会员即可无限次分析',
-        limit: dailyLimit,
+        message: '升级Pro会员即可每日10次分析',
+        limit: 3,
         used: currentCount,
       });
     }

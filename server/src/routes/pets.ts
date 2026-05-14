@@ -44,6 +44,8 @@ router.post('/', async (req: Request, res: Response) => {
     // 验证输入
     const result = createPetSchema.safeParse(req.body);
     if (!result.success) {
+      console.error('宠物创建验证失败:', JSON.stringify(result.error.errors, null, 2));
+      console.error('请求体:', JSON.stringify(req.body, null, 2));
       return res.status(400).json({ error: result.error.errors[0].message });
     }
 
