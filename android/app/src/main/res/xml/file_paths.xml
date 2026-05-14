@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 图片目录 -->
+    <external-files-path
+        name="external_files"
+        path="Pictures" />
+
+    <!-- 缓存目录 -->
+    <cache-path
+        name="cache"
+        path="/" />
+
+    <!-- 外部缓存 -->
+    <external-cache-path
+        name="external_cache"
+        path="/" />
+
+    <!-- 下载目录 -->
+    <external-files-path
+        name="external_files_download"
+        path="Download" />
+</paths>

@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 用户表
+model User {
+  id            String    @id @default(uuid())
+  phone         String?   @unique
+  password      String?
+  nickname      String    @default("PetMood用户")
+  avatar        String?
+  memberType    String    @default("free") // free, pro_monthly, pro_yearly, lifetime
+  memberExpiry  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLoginAt   DateTime?
+
+  pets          Pet[]
+  emotionRecords EmotionRecord[]
+  settings      UserSetting?
+  achievements  UserAchievement[]
+  shareRecords  ShareRecord[]
+  apiUsage      ApiUsage[]
+  refreshTokens RefreshToken[]
+}
+
+// 刷新Token表
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 宠物档案表
+model Pet {
+  id            String    @id @default(uuid())
+  userId        String
+  name          String
+  type          String    // cat, dog
+  breed         String
+  gender        String    // male, female, unknown
+  birthday      DateTime?
+  weight        Float?
+  bodyType      String?   // thin, normal, fat
+  isNeutered    Boolean?
+  specialMark   String?
+  personality   String?   // JSON数组: ["活泼","好奇"]
+  favoriteFood  String?
+  favoriteToy   String?
+  afraidOf      String?
+  homeDate      DateTime?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  healthRecords PetHealthRecord[]
+  emotionRecords EmotionRecord[]
+  healthAlerts  HealthAlert[]
+}
+
+// 宠物健康档案表
+model PetHealthRecord {
+  id          String   @id @default(uuid())
+  petId       String
+  type        String   // vaccine, illness, allergy, medication, vet
+  title       String
+  content     String?
+  date        DateTime?
+  expireDate  DateTime?
+  status      String?  // active, completed, ongoing
+  createdAt   DateTime @default(now())
+
+  pet         Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+}
+
+// 情绪分析记录表
+model EmotionRecord {
+  id            String    @id @default(uuid())
+  userId        String
+  petId         String?
+  photoUrl      String
+  emotion       String    // happy, relaxed, anxious, angry, needs_attention, fearful
+  confidence    Float
+  details       String?   // JSON: 各维度分析详情
+  advice        String?   // AI养护建议
+  note          String?   // 用户备注
+  isLowQuality  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pet           Pet?      @relation(fields: [petId], references: [id], onDelete: SetNull)
+  shareRecords  ShareRecord[]
+}
+
+// 健康关注提醒表
+model HealthAlert {
+  id            String    @id @default(uuid())
+  petId         String
+  level         String    // mild, urgent
+  triggerCount  Int
+  advice        String?
+  userResponse  String?   // consulted_vet, set_reminder, ignored
+  ignoreReason  String?
+  isRead        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  respondedAt   DateTime?
+
+  pet           Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+}
+
+// 用户设置表
+model UserSetting {
+  id                    String  @id @default(uuid())
+  userId                String  @unique
+  theme                 String  @default("orange")
+  darkMode              String  @default("auto") // auto, light, dark
+  dailyReportPush       Boolean @default(true)
+  abnormalAlert         Boolean @default(true)
+  healthAlert           Boolean @default(true)
+  vaccineReminder       Boolean @default(true)
+  birthdayReminder      Boolean @default(true)
+  autoSaveTimeline      Boolean @default(true)
+  autoGenerateShare     Boolean @default(true)
+  autoSyncCloud         Boolean @default(true)
+  photoForTraining      Boolean @default(false)
+  profilePublic         Boolean @default(false)
+  dataSharing           Boolean @default(false)
+  language              String  @default("zh-CN")
+
+  user                  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 成就徽章表
+model UserAchievement {
+  id          String   @id @default(uuid())
+  userId      String
+  badgeType   String   // first_analysis, careful_observer, expert, etc.
+  earnedAt    DateTime @default(now())
+  shown       Boolean  @default(false)
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeType])
+}
+
+// 分享记录表
+model ShareRecord {
+  id              String   @id @default(uuid())
+  userId          String
+  analysisId      String?
+  platform        String   // wechat, xiaohongshu, weibo, instagram, save
+  template        String   // cute, data, note
+  createdAt       DateTime @default(now())
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis        EmotionRecord? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+}
+
+// API调用统计表
+model ApiUsage {
+  id          String   @id @default(uuid())
+  userId      String
+  date        String   // YYYY-MM-DD
+  count       Int      @default(0)
+  totalCount  Int      @default(0)
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}

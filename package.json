@@ -1,0 +1,52 @@
+{
+  "name": "petmood",
+  "version": "1.0.0",
+  "description": "PetMood - AI宠物情绪翻译官",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:web": "cd web && npm run dev",
+    "stop": "npx kill-port 3000 4000",
+    "build": "npm run build:server && npm run build:web",
+    "build:server": "cd server && npm run build",
+    "build:web": "cd web && npm run build",
+    "start": "concurrently \"npm run start:server\" \"npm run start:web\"",
+    "start:server": "cd server && npm start",
+    "start:web": "cd web && npm start",
+    "install:all": "npm install && cd server && npm install && cd ../web && npm install",
+    "db:generate": "cd server && npx prisma generate",
+    "db:push": "cd server && npx prisma db push",
+    "db:studio": "cd server && npx prisma studio",
+    "clean": "rm -rf server/node_modules web/node_modules node_modules",
+    "cap:init": "npx cap init PetMood com.petmood.app --web-dir web/out",
+    "cap:add:ios": "npx cap add ios",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open:ios": "npx cap open ios",
+    "cap:open:android": "npx cap open android",
+    "cap:copy": "npx cap copy",
+    "cap:run:ios": "npx cap run ios",
+    "cap:run:android": "npx cap run android"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "kill-port": "^2.0.1",
+    "@capacitor/cli": "^6.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/camera": "^6.0.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/keyboard": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/share": "^6.0.0"
+  },
+  "keywords": ["petmood", "ai", "pet", "emotion"],
+  "author": "",
+  "license": "private"
+}
